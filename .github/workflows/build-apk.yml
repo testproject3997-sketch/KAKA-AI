@@ -15,15 +15,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Find Gradle project
+        shell: bash
+        run: |
+          f=$(find . -name settings.gradle.kts -not -path "*/build/*" | head -n 1)
+          if [ -z "$f" ]; then
+            echo "No settings.gradle.kts found anywhere in the repository"
+            exit 1
+          fi
+          dir=$(dirname "$f")
+          echo "Gradle project found in: $dir"
+          echo "GRADLE_DIR=$dir" >> "$GITHUB_ENV"
+
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon
+        shell: bash
+        run: |
+          cd "$GRADLE_DIR"
+          gradle :app:assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: KakaAI-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
